@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="min-h-screen bg-gray-900 text-gray-100">
+    <main class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <header class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="mb-2 text-sm font-medium uppercase tracking-widest text-indigo-400">Trading Journal</p>
+                <h1 class="text-3xl font-bold sm:text-4xl">Trading Dashboard</h1>
+                <p class="mt-2 text-gray-400">Track account growth, trade results, and pair performance.</p>
+            </div>
+            <nav class="flex gap-3 text-sm font-semibold">
+                <a href="/positions/page" class="rounded-lg border border-gray-700 px-4 py-2 text-gray-300 hover:border-indigo-500 hover:text-white">Positions</a>
+                <a href="/plans/page" class="rounded-lg bg-indigo-600 px-4 py-2 hover:bg-indigo-500">Weekly Plans</a>
+            </nav>
+        </header>
+
+        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <article class="rounded-2xl bg-gray-800 p-5 shadow-xl">
+                <p class="text-sm text-gray-400">Total Account Balance</p>
+                <p class="mt-2 text-2xl font-bold">${{ "%.2f"|format(analytics.total_account_balance) }}</p>
+            </article>
+            <article class="rounded-2xl bg-gray-800 p-5 shadow-xl">
+                <p class="text-sm text-gray-400">Total Trades</p>
+                <p class="mt-2 text-2xl font-bold">{{ analytics.total_trades }}</p>
+            </article>
+            <article class="rounded-2xl bg-gray-800 p-5 shadow-xl">
+                <p class="text-sm text-gray-400">Win Rate</p>
+                <p class="mt-2 text-2xl font-bold">{{ "%.1f"|format(analytics.win_rate_pct) }}%</p>
+            </article>
+            <article class="rounded-2xl bg-gray-800 p-5 shadow-xl">
+                <p class="text-sm text-gray-400">Profit Factor</p>
+                <p class="mt-2 text-2xl font-bold">{{ "%.2f"|format(analytics.profit_factor) if analytics.profit_factor is not none else "N/A" }}</p>
+            </article>
+            <article class="rounded-2xl bg-gray-800 p-5 shadow-xl">
+                <p class="text-sm text-gray-400">Total PnL</p>
+                <p class="mt-2 text-2xl font-bold {% if analytics.total_pnl >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+                    {{ "+" if analytics.total_pnl > 0 else "" }}${{ "%.2f"|format(analytics.total_pnl) }}
+                </p>
+            </article>
+        </section>
+
+        <section class="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
+            <article class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+                <div class="mb-5">
+                    <h2 class="text-xl font-semibold">Equity Curve</h2>
+                    <p class="mt-1 text-sm text-gray-400">Account growth based on closed trades.</p>
+                </div>
+                <div class="h-80">
+                    <canvas id="equity-chart" aria-label="Equity curve chart"></canvas>
+                </div>
+                {% if not analytics.equity_curve %}
+                <p class="mt-4 text-center text-sm text-gray-500">No closed trades available for the equity curve.</p>
+                {% endif %}
+            </article>
+
+            <article class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+                <h2 class="text-xl font-semibold">Pairs Performance</h2>
+                <p class="mt-1 text-sm text-gray-400">Realized PnL grouped by pair.</p>
+                <div class="mt-5 space-y-3">
+                    {% for performance in analytics.pairs_performance %}
+                    <div class="flex items-center justify-between rounded-lg bg-gray-900/70 px-4 py-3">
+                        <span class="font-medium">{{ performance.pair }}</span>
+                        <span class="{% if performance.pnl >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+                            {{ "+" if performance.pnl > 0 else "" }}${{ "%.2f"|format(performance.pnl) }}
+                        </span>
+                    </div>
+                    {% else %}
+                    <p class="rounded-lg bg-gray-900/70 px-4 py-5 text-sm text-gray-500">No closed trade performance yet.</p>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <script>
+        const equityCurve = {{ analytics.equity_curve | tojson }};
+        const equityCanvas = document.getElementById("equity-chart");
+
+        new Chart(equityCanvas, {
+            type: "line",
+            data: {
+                labels: equityCurve.map((point) => new Date(point.date).toLocaleDateString()),
+                datasets: [{
+                    label: "Account Balance ($)",
+                    data: equityCurve.map((point) => point.balance),
+                    borderColor: "#818cf8",
+                    backgroundColor: "rgba(99, 102, 241, 0.18)",
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointBackgroundColor: "#a5b4fc"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: "index" },
+                plugins: {
+                    legend: {
+                        labels: { color: "#d1d5db" }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#9ca3af" },
+                        grid: { color: "rgba(107, 114, 128, 0.15)" }
+                    },
+                    y: {
+                        ticks: {
+                            color: "#9ca3af",
+                            callback: (value) => `$${Number(value).toLocaleString()}`
+                        },
+                        grid: { color: "rgba(107, 114, 128, 0.15)" }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

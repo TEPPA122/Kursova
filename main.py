@@ -4,17 +4,23 @@ from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 
 from app.core.database import init_db
+from app.routers.plans import router as plans_router
+from app.routers.positions import router as positions_router
+from app.routers.dashboard import router as dashboard_router
 
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE_DIR / "app" / "templates")
 
 app = FastAPI(title="Trading Journal")
+app.include_router(plans_router)
+app.include_router(positions_router)
+app.include_router(dashboard_router)
 
 
 @app.on_event("startup")
-def startup() -> None:
-    init_db()
+async def startup() -> None:
+    await init_db()
 
 
 @app.get("/")

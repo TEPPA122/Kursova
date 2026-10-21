@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text
@@ -34,8 +34,11 @@ class WeeklyPlan(Base):
     conclusion_images: Mapped[Optional[dict]] = mapped_column(
         JSON, nullable=True
     )
+
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
     )
 
     updates: Mapped[list["PlanUpdate"]] = relationship(
@@ -56,7 +59,9 @@ class PlanUpdate(Base):
         String(2048), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
     )
 
     plan: Mapped["WeeklyPlan"] = relationship(back_populates="updates")
@@ -81,8 +86,12 @@ class Position(Base):
     pnl_amount: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    chart_url: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
     )
 
     plan: Mapped[Optional["WeeklyPlan"]] = relationship(

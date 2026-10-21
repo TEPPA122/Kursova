@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trades & Prop Accounts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-900 text-gray-100">
+    <main class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <header>
+            <p class="mb-2 text-sm font-medium uppercase tracking-widest text-indigo-400">Trading Journal</p>
+            <h1 class="text-3xl font-bold sm:text-4xl">Trades & Prop Accounts</h1>
+            <p class="mt-2 text-gray-400">Manage accounts and record every position in one place.</p>
+        </header>
+
+        <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <div class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+                <h2 class="mb-5 text-xl font-semibold">Create Account</h2>
+                <form id="account-form" class="space-y-4">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Account Name</span>
+                        <input name="name" type="text" required placeholder="FTMO $100k"
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Initial Balance</span>
+                        <input name="initial_balance" type="number" min="0" step="0.01" required placeholder="100000"
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                    </label>
+                    <p id="account-message" class="hidden rounded-lg px-4 py-3 text-sm"></p>
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold hover:bg-indigo-500">Create Account</button>
+                </form>
+            </div>
+            <div class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+                <h2 class="mb-5 text-xl font-semibold">Active Accounts</h2>
+                <div id="accounts-list" class="grid gap-3 sm:grid-cols-2">
+                    {% for account in accounts %}
+                    <article class="rounded-xl border border-gray-700 bg-gray-900/60 p-4">
+                        <p class="font-semibold">{{ account.name }}</p>
+                        <p class="mt-1 text-sm text-gray-400">Current Balance</p>
+                        <p class="text-xl font-bold text-emerald-400">${{ "%.2f"|format(account.current_balance) }}</p>
+                    </article>
+                    {% else %}
+                    <p id="empty-accounts" class="text-sm text-gray-400">No accounts yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+            <h2 class="mb-6 text-xl font-semibold">Log Position</h2>
+            <form id="position-form" class="space-y-5">
+                <div class="grid gap-5 md:grid-cols-3">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Account</span>
+                        <select name="account_id" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                            <option value="">Select account</option>
+                            {% for account in accounts %}<option value="{{ account.id }}">{{ account.name }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Weekly Plan (Optional)</span>
+                        <select name="plan_id" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                            <option value="">No weekly plan</option>
+                            {% for plan in plans %}<option value="{{ plan.id }}">Plan #{{ plan.id }} - {{ plan.start_date.strftime("%Y-%m-%d") }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Parent Trade (Optional)</span>
+                        <select name="parent_trade_id" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                            <option value="">Main trade</option>
+                            {% for trade in parent_trades %}<option value="{{ trade.id }}">Trade #{{ trade.id }} - {{ trade.pair }}</option>{% endfor %}
+                        </select>
+                    </label>
+                </div>
+                <div class="grid gap-5 md:grid-cols-4">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Pair</span>
+                        <input name="pair" type="text" required placeholder="EURUSD or US100"
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 uppercase outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Risk, %</span>
+                        <input name="risk_pct" type="number" min="0" step="0.01" required placeholder="0.5"
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Risk / Reward</span>
+                        <input name="rr" type="number" step="0.01" required placeholder="2"
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Status</span>
+                        <select name="status" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                            <option value="PENDING">PENDING</option>
+                            <option value="WIN">WIN</option>
+                            <option value="LOSS">LOSS</option>
+                            <option value="BREAKEVEN">BREAKEVEN</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Notes</span>
+                        <textarea name="notes" rows="3" placeholder="Trade setup and execution notes"
+                                  class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"></textarea>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart URL</span>
+                        <input id="chart-url" name="chart_url" type="text" placeholder="https://..."
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                        <div id="chart-preview"></div>
+                    </label>
+                </div>
+                <p id="position-message" class="hidden rounded-lg px-4 py-3 text-sm"></p>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold hover:bg-indigo-500">Log Position</button>
+            </form>
+        </section>
+
+        <section class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-xl font-semibold">Positions</h2>
+                <a href="/plans/page" class="text-sm font-semibold text-indigo-400 hover:text-indigo-300">Open Weekly Plans</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[850px] text-left text-sm">
+                    <thead class="border-b border-gray-700 text-xs uppercase tracking-wide text-gray-400">
+                        <tr>
+                            <th class="px-3 py-3">Date</th>
+                            <th class="px-3 py-3">Pair</th>
+                            <th class="px-3 py-3">Account</th>
+                            <th class="px-3 py-3">RR</th>
+                            <th class="px-3 py-3">Risk %</th>
+                            <th class="px-3 py-3">Status</th>
+                            <th class="px-3 py-3">PnL ($)</th>
+                            <th class="px-3 py-3">Trade Type</th>
+                        </tr>
+                    </thead>
+                    <tbody id="positions-table-body" class="divide-y divide-gray-700">
+                        {% for position in positions %}
+                        <tr>
+                            <td class="px-3 py-4 text-gray-400">{{ position.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                            <td class="px-3 py-4 font-semibold">{{ position.pair }}</td>
+                            <td class="px-3 py-4">{{ position.account.name if position.account else "Unassigned" }}</td>
+                            <td class="px-3 py-4">{{ position.rr }}</td>
+                            <td class="px-3 py-4">{{ position.risk_pct }}%</td>
+                            <td class="px-3 py-4"><span class="status-badge rounded-full px-2.5 py-1 text-xs font-semibold" data-status="{{ position.status }}">{{ position.status }}</span></td>
+                            <td class="px-3 py-4 {% if position.pnl_amount >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">${{ "%.2f"|format(position.pnl_amount) }}</td>
+                            <td class="px-3 py-4">{% if position.parent_trade_id %}<span class="rounded-full bg-amber-900/60 px-2.5 py-1 text-xs text-amber-200">Sub Trade</span>{% else %}<span class="rounded-full bg-indigo-900/60 px-2.5 py-1 text-xs text-indigo-200">Parent Trade</span>{% endif %}</td>
+                        </tr>
+                        {% else %}
+                        <tr id="empty-positions"><td colspan="8" class="px-3 py-8 text-center text-gray-400">No positions logged yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const setMessage = (element, text, error = false) => {
+            element.textContent = text;
+            element.className = `rounded-lg px-4 py-3 text-sm ${error ? "bg-red-900/50 text-red-200" : "bg-emerald-900/50 text-emerald-200"}`;
+        };
+
+        const statusClasses = {
+            WIN: "bg-emerald-900/60 text-emerald-200",
+            LOSS: "bg-red-900/60 text-red-200",
+            BREAKEVEN: "bg-yellow-900/60 text-yellow-200",
+            PENDING: "bg-gray-700 text-gray-200"
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const chartUrl = document.getElementById("chart-url");
+            const chartPreview = document.getElementById("chart-preview");
+            const renderPreview = () => {
+                chartPreview.replaceChildren();
+                if (!chartUrl.value.trim()) return;
+                const image = document.createElement("img");
+                image.src = chartUrl.value.trim();
+                image.alt = "Chart preview";
+                image.className = "mt-2 max-h-64 rounded-lg";
+                chartPreview.appendChild(image);
+            };
+            chartUrl.addEventListener("input", renderPreview);
+
+            document.querySelectorAll(".status-badge").forEach((badge) => {
+                badge.classList.add(...(statusClasses[badge.dataset.status] || statusClasses.PENDING).split(" "));
+            });
+
+            document.getElementById("account-form").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const data = Object.fromEntries(new FormData(form));
+                data.initial_balance = Number(data.initial_balance);
+                const message = document.getElementById("account-message");
+                try {
+                    const response = await fetch("/accounts/", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) throw new Error("Could not create the account.");
+                    window.location.reload();
+                } catch (error) {
+                    setMessage(message, error.message, true);
+                }
+            });
+
+            document.getElementById("position-form").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const data = Object.fromEntries(new FormData(form));
+                ["account_id", "plan_id", "parent_trade_id"].forEach((key) => {
+                    data[key] = data[key] ? Number(data[key]) : null;
+                });
+                data.risk_pct = Number(data.risk_pct);
+                data.rr = Number(data.rr);
+                const message = document.getElementById("position-message");
+                try {
+                    const response = await fetch("/positions/", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) throw new Error("Could not log the position.");
+                    window.location.reload();
+                } catch (error) {
+                    setMessage(message, error.message, true);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

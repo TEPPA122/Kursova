@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Trading Plan{% if plan %} #{{ plan.id }}{% endif %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-900 text-gray-100">
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <header class="mb-8">
+            <p class="mb-2 text-sm font-medium uppercase tracking-widest text-indigo-400">
+                Trading Journal
+            </p>
+            <h1 class="text-3xl font-bold sm:text-4xl">Weekly Trading Plan</h1>
+            <p class="mt-2 text-gray-400">Build your weekly scenario and track changes as the market develops.</p>
+        </header>
+
+        <section class="mb-8 rounded-2xl bg-gray-800 p-6 shadow-xl">
+            <h2 class="mb-6 text-xl font-semibold">Create New Plan</h2>
+            <form id="plan-form" action="/plans/" method="post" class="space-y-5">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Start Date</span>
+                        <input name="start_date" type="datetime-local" required
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Risk, %</span>
+                        <input name="risk_pct" type="number" step="0.01" min="0" value="0.5" required
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
+                    </label>
+                </div>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Entry Zone (Zone A)</span>
+                        <textarea name="zone_a" rows="3" required
+                                  class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Target A -> B</span>
+                        <textarea name="target_b" rows="3" required
+                                  class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                    </label>
+                </div>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Plan B <span class="text-gray-500">(Optional)</span></span>
+                        <textarea name="plan_b_text" rows="3"
+                                  class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Invalidation Point <span class="text-gray-500">(Optional)</span></span>
+                        <input name="invalidation_point" type="text"
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
+                    </label>
+                </div>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart 1 URL</span>
+                        <input data-image-preview name="chart_url_1" type="text" placeholder="https://www.tradingview.com/..."
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
+                        <div data-preview-container></div>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart 2 URL</span>
+                        <input data-image-preview name="chart_url_2" type="text" placeholder="https://imgur.com/..."
+                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
+                        <div data-preview-container></div>
+                    </label>
+                </div>
+                <label class="block">
+                    <span class="mb-2 block text-sm font-medium text-gray-300">Weekly Conclusion</span>
+                    <textarea name="conclusion_text" rows="4" required
+                              class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                </label>
+                <p id="plan-form-message" class="hidden rounded-lg px-4 py-3 text-sm"></p>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    Create Plan
+                </button>
+            </form>
+        </section>
+
+        {% if plan %}
+        <section class="space-y-6">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-sm text-gray-400">Current Plan</p>
+                    <h2 class="text-2xl font-bold">Plan #{{ plan.id }}</h2>
+                </div>
+                <p class="text-sm text-gray-400">{{ plan.start_date.strftime("%d.%m.%Y %H:%M") }}</p>
+            </div>
+            <div class="grid gap-5 md:grid-cols-2">
+                <article class="rounded-2xl bg-gray-800 p-5">
+                    <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-indigo-400">Entry Zone (Zone A)</h3>
+                    <p class="whitespace-pre-wrap text-gray-200">{{ plan.zone_a }}</p>
+                </article>
+                <article class="rounded-2xl bg-gray-800 p-5">
+                    <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-indigo-400">Target A -> B</h3>
+                    <p class="whitespace-pre-wrap text-gray-200">{{ plan.target_b }}</p>
+                </article>
+                <article class="rounded-2xl bg-gray-800 p-5">
+                    <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-indigo-400">Risk</h3>
+                    <p class="text-2xl font-bold">{{ plan.risk_pct }}%</p>
+                </article>
+                <article class="rounded-2xl bg-gray-800 p-5">
+                    <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-indigo-400">Invalidation Point</h3>
+                    <p class="whitespace-pre-wrap text-gray-200">{{ plan.invalidation_point or "Not specified" }}</p>
+                </article>
+                <article class="rounded-2xl bg-gray-800 p-5">
+                    <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-indigo-400">Plan B</h3>
+                    <p class="whitespace-pre-wrap text-gray-200">{{ plan.plan_b_text or "Not specified" }}</p>
+                </article>
+                <article class="rounded-2xl bg-gray-800 p-5">
+                    <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-indigo-400">Weekly Conclusion</h3>
+                    <p class="whitespace-pre-wrap text-gray-200">{{ plan.conclusion_text or "Not specified" }}</p>
+                </article>
+            </div>
+            {% if plan.conclusion_images %}
+            <div class="grid gap-5 md:grid-cols-2">
+                {% for image_url in plan.conclusion_images.values() if image_url %}
+                <img src="{{ image_url }}" alt="Plan chart" class="rounded-lg max-h-64 w-full object-contain bg-gray-800 p-2">
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <section class="rounded-2xl bg-gray-800 p-6">
+                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-xl font-semibold">Plan Updates</h2>
+                    <button id="open-update-modal" type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold transition hover:bg-indigo-500">
+                        + Add Update
+                    </button>
+                </div>
+                <div id="updates-list" class="space-y-4">
+                    {% for update in plan.updates %}
+                    <article class="rounded-xl border border-gray-700 bg-gray-900/60 p-4">
+                        <p class="whitespace-pre-wrap text-gray-200">{{ update.text }}</p>
+                        {% if update.image_url %}<img src="{{ update.image_url }}" alt="Update chart" class="mt-3 rounded-lg max-h-64">{% endif %}
+                        <time class="mt-3 block text-xs text-gray-500">{{ update.created_at.strftime("%d.%m.%Y %H:%M") }}</time>
+                    </article>
+                    {% else %}
+                    <p id="empty-updates" class="text-sm text-gray-400">No updates yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </section>
+
+        <div id="update-modal" class="fixed inset-0 z-10 hidden items-center justify-center bg-black/70 px-4">
+            <form id="update-form" class="w-full max-w-lg rounded-2xl bg-gray-800 p-6 shadow-2xl">
+                <div class="mb-5 flex items-center justify-between">
+                    <h2 class="text-xl font-semibold">New Update</h2>
+                    <button id="close-update-modal" type="button" class="text-2xl text-gray-400 hover:text-white">&times;</button>
+                </div>
+                <label class="mb-4 block">
+                    <span class="mb-2 block text-sm font-medium text-gray-300">Text</span>
+                    <textarea name="text" rows="4" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500"></textarea>
+                </label>
+                <label class="mb-5 block">
+                    <span class="mb-2 block text-sm font-medium text-gray-300">Image URL</span>
+                    <input data-image-preview name="image_url" type="url" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">
+                    <div data-preview-container></div>
+                </label>
+                <p id="update-form-message" class="mb-4 hidden rounded-lg px-4 py-3 text-sm"></p>
+                <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold hover:bg-indigo-500">Save Update</button>
+            </form>
+        </div>
+        {% endif %}
+    </main>
+
+    <script>
+        const previewImages = () => {
+            document.querySelectorAll("[data-image-preview]").forEach((input) => {
+                const container = input.parentElement.querySelector("[data-preview-container]");
+                const render = () => {
+                    container.replaceChildren();
+                    if (!input.value.trim()) return;
+                    const image = document.createElement("img");
+                    image.src = input.value.trim();
+                    image.alt = "Chart preview";
+                    image.className = "rounded-lg max-h-64 mt-2";
+                    container.appendChild(image);
+                };
+                input.addEventListener("input", render);
+                render();
+            });
+        };
+
+        const showMessage = (element, text, error = false) => {
+            element.textContent = text;
+            element.className = `rounded-lg px-4 py-3 text-sm ${error ? "bg-red-900/50 text-red-200" : "bg-emerald-900/50 text-emerald-200"}`;
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            previewImages();
+            const planForm = document.getElementById("plan-form");
+            planForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const data = Object.fromEntries(new FormData(planForm));
+                data.risk_pct = Number(data.risk_pct);
+                data.conclusion_images = { chart_url_1: data.chart_url_1 || null, chart_url_2: data.chart_url_2 || null };
+                delete data.chart_url_1;
+                delete data.chart_url_2;
+                const message = document.getElementById("plan-form-message");
+                try {
+                    const response = await fetch(planForm.action, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) throw new Error("Could not create the plan.");
+                    const createdPlan = await response.json();
+                    window.location.href = `/plans/view/${createdPlan.id}`;
+                } catch (error) {
+                    showMessage(message, error.message, true);
+                }
+            });
+
+            const modal = document.getElementById("update-modal");
+            if (!modal) return;
+            const updateForm = document.getElementById("update-form");
+            const closeModal = () => {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            };
+            document.getElementById("open-update-modal").addEventListener("click", () => {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            });
+            document.getElementById("close-update-modal").addEventListener("click", closeModal);
+            updateForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const data = Object.fromEntries(new FormData(updateForm));
+                const message = document.getElementById("update-form-message");
+                try {
+                    const response = await fetch("/plans/{{ plan.id }}/updates", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text: data.text, image_url: data.image_url || null })
+                    });
+                    if (!response.ok) throw new Error("Could not save the update.");
+                    const update = await response.json();
+                    document.getElementById("empty-updates")?.remove();
+                    const article = document.createElement("article");
+                    article.className = "rounded-xl border border-gray-700 bg-gray-900/60 p-4";
+                    const text = document.createElement("p");
+                    text.className = "whitespace-pre-wrap text-gray-200";
+                    text.textContent = update.text;
+                    article.appendChild(text);
+                    if (update.image_url) {
+                        const image = document.createElement("img");
+                        image.src = update.image_url;
+                        image.alt = "Update chart";
+                        image.className = "mt-3 rounded-lg max-h-64";
+                        article.appendChild(image);
+                    }
+                    const time = document.createElement("time");
+                    time.className = "mt-3 block text-xs text-gray-500";
+                    time.textContent = new Date(update.created_at).toLocaleString("ru-RU");
+                    article.appendChild(time);
+                    document.getElementById("updates-list").prepend(article);
+                    updateForm.reset();
+                    updateForm.querySelector("[data-preview-container]").replaceChildren();
+                    closeModal();
+                } catch (error) {
+                    showMessage(message, error.message, true);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
