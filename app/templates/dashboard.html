@@ -77,6 +77,29 @@
                 </div>
             </article>
         </section>
+
+        <section>
+            <article class="rounded-2xl bg-gray-800 p-6 shadow-xl">
+                <div class="mb-5">
+                    <h2 class="text-xl font-semibold">Macroeconomic Indicators</h2>
+                    <p class="mt-1 text-sm text-gray-400">Federal Funds Effective Rate and Consumer Price Index from FRED.</p>
+                </div>
+                <div class="mb-5 grid gap-3 sm:grid-cols-2">
+                    <div class="rounded-lg bg-gray-900/70 px-4 py-3">
+                        <p class="text-xs uppercase tracking-wide text-gray-500">Latest Fed Rate</p>
+                        <p id="macro-fed-rate" class="mt-1 text-lg font-semibold">Loading...</p>
+                    </div>
+                    <div class="rounded-lg bg-gray-900/70 px-4 py-3">
+                        <p class="text-xs uppercase tracking-wide text-gray-500">Latest Consumer Price Index</p>
+                        <p id="macro-cpi" class="mt-1 text-lg font-semibold">Loading...</p>
+                    </div>
+                </div>
+                <div class="h-64">
+                    <canvas id="macro-chart" aria-label="Federal Funds Effective Rate trend chart"></canvas>
+                </div>
+                <p id="macro-error" class="mt-4 hidden text-sm text-red-400" role="alert"></p>
+            </article>
+        </section>
     </main>
 
     <script>
@@ -122,6 +145,68 @@
                 }
             }
         });
+
+        async function renderMacroChart() {
+            const errorElement = document.getElementById("macro-error");
+            try {
+                const response = await fetch("/macro/data?series=FEDFUNDS,CPIAUCSL&limit=120");
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.detail || "Macroeconomic data is unavailable.");
+                }
+
+                const payload = await response.json();
+                const fedFunds = payload.series.FEDFUNDS.observations;
+                const cpi = payload.series.CPIAUCSL.observations;
+                document.getElementById("macro-fed-rate").textContent =
+                    `${fedFunds.at(-1).value.toFixed(2)}%`;
+                document.getElementById("macro-cpi").textContent =
+                    cpi.at(-1).value.toFixed(2);
+                const canvas = document.getElementById("macro-chart");
+                new Chart(canvas, {
+                    type: "line",
+                    data: {
+                        labels: fedFunds.map((point) => point.date),
+                        datasets: [{
+                            label: "Federal Funds Effective Rate (%)",
+                            data: fedFunds.map((point) => point.value),
+                            borderColor: "#34d399",
+                            backgroundColor: "rgba(16, 185, 129, 0.15)",
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            pointBackgroundColor: "#6ee7b7"
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { intersect: false, mode: "index" },
+                        plugins: {
+                            legend: { labels: { color: "#d1d5db" } }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: "#9ca3af", maxTicksLimit: 8 },
+                                grid: { color: "rgba(107, 114, 128, 0.15)" }
+                            },
+                            y: {
+                                ticks: {
+                                    color: "#9ca3af",
+                                    callback: (value) => `${Number(value).toFixed(2)}%`
+                                },
+                                grid: { color: "rgba(107, 114, 128, 0.15)" }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                errorElement.textContent = error.message;
+                errorElement.classList.remove("hidden");
+            }
+        }
+
+        renderMacroChart();
     </script>
 </body>
 </html>

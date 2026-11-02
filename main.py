@@ -7,6 +7,7 @@ from app.core.database import init_db
 from app.routers.plans import router as plans_router
 from app.routers.positions import router as positions_router
 from app.routers.dashboard import router as dashboard_router
+from app.routers.macro import router as macro_router
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -16,6 +17,7 @@ app = FastAPI(title="Trading Journal")
 app.include_router(plans_router)
 app.include_router(positions_router)
 app.include_router(dashboard_router)
+app.include_router(macro_router)
 
 
 @app.on_event("startup")

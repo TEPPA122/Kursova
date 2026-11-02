@@ -14,6 +14,8 @@ class Settings(BaseSettings):
         "postgresql://postgres:postgres@localhost:5432/kursova_oop"
     )
 
+    fred_api_key: str | None = None
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
