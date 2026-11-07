@@ -20,8 +20,8 @@ async def fetch_series(
         "api_key": api_key,
         "file_type": "json",
         "series_id": series_id,
-        "sort_order": "desc" if latest_only else "asc",
-        "limit": 1 if latest_only else limit,
+        "sort_order": "desc" if latest_only else "desc",
+        "limit": limit,
     }
 
     try:
@@ -41,6 +41,9 @@ async def fetch_series(
         for item in payload.get("observations", [])
         if item.get("value") not in (None, ".")
     ]
+    
+    observations.reverse()
+
     return {
         "id": payload.get("id", series_id),
         "title": payload.get("name", series_id),

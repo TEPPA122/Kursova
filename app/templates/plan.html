@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-gray-900 text-gray-100">
+    {% include "components/navbar.html" %}
     <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <header class="mb-8">
             <p class="mb-2 text-sm font-medium uppercase tracking-widest text-indigo-400">
@@ -55,30 +56,37 @@
                                class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
                     </label>
                 </div>
-                <div class="grid gap-5 md:grid-cols-2">
-                    <label class="block">
-                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart 1 URL</span>
-                        <input data-image-preview name="chart_url_1" type="text" placeholder="https://www.tradingview.com/..."
-                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
-                        <div data-preview-container></div>
-                    </label>
-                    <label class="block">
-                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart 2 URL</span>
-                        <input data-image-preview name="chart_url_2" type="text" placeholder="https://imgur.com/..."
-                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
-                        <div data-preview-container></div>
-                    </label>
-                </div>
-                <label class="block">
-                    <span class="mb-2 block text-sm font-medium text-gray-300">Weekly Conclusion</span>
-                    <textarea name="conclusion_text" rows="4" required
-                              class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                </label>
                 <p id="plan-form-message" class="hidden rounded-lg px-4 py-3 text-sm"></p>
                 <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400">
                     Create Plan
                 </button>
             </form>
+        </section>
+
+        <section class="mb-8 rounded-2xl bg-gray-800 p-6 shadow-xl">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-semibold">Weekly Plans Archive</h2>
+                    <p class="mt-1 text-sm text-gray-400">Open a plan to review or update its details.</p>
+                </div>
+                <span class="rounded-full bg-gray-900 px-3 py-1 text-xs text-gray-400">{{ plans|length }} plans</span>
+            </div>
+            <div class="grid gap-3 md:grid-cols-2">
+                {% for archived_plan in plans %}
+                <a href="/plans/view/{{ archived_plan.id }}" class="rounded-xl border border-gray-700 bg-gray-900/60 p-4 transition hover:border-indigo-500 hover:bg-gray-900">
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="font-semibold text-white">Plan #{{ archived_plan.id }}</h3>
+                        <span class="text-xs text-gray-500">{{ archived_plan.start_date.strftime("%Y-%m-%d") }}</span>
+                    </div>
+                    <p class="mt-2 line-clamp-2 text-sm text-gray-400">{{ archived_plan.zone_a }}</p>
+                    <p class="mt-3 text-xs font-medium {% if archived_plan.conclusion_text %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                        {% if archived_plan.conclusion_text %}Conclusion added{% else %}Conclusion pending{% endif %}
+                    </p>
+                </a>
+                {% else %}
+                <p class="text-sm text-gray-400">No weekly plans created yet.</p>
+                {% endfor %}
+            </div>
         </section>
 
         {% if plan %}
@@ -89,6 +97,9 @@
                     <h2 class="text-2xl font-bold">Plan #{{ plan.id }}</h2>
                 </div>
                 <p class="text-sm text-gray-400">{{ plan.start_date.strftime("%d.%m.%Y %H:%M") }}</p>
+                <button id="open-edit-plan-modal" type="button" class="rounded-lg border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 transition hover:border-indigo-500 hover:text-white">
+                    Edit Plan
+                </button>
             </div>
             <div class="grid gap-5 md:grid-cols-2">
                 <article class="rounded-2xl bg-gray-800 p-5">
@@ -164,6 +175,61 @@
                 <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold hover:bg-indigo-500">Save Update</button>
             </form>
         </div>
+
+        <div id="edit-plan-modal" class="fixed inset-0 z-20 hidden items-center justify-center overflow-y-auto bg-black/70 px-4 py-8">
+            <form id="edit-plan-form" class="w-full max-w-2xl rounded-2xl bg-gray-800 p-6 shadow-2xl">
+                <div class="mb-5 flex items-center justify-between">
+                    <h2 class="text-xl font-semibold">Edit Weekly Plan</h2>
+                    <button id="close-edit-plan-modal" type="button" class="text-2xl text-gray-400 hover:text-white">&times;</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Start Date</span>
+                        <input name="start_date" type="datetime-local" value="{{ plan.start_date.strftime('%Y-%m-%dT%H:%M') }}" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Risk, %</span>
+                        <input name="risk_pct" type="number" step="0.01" min="0" value="{{ plan.risk_pct }}" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">
+                    </label>
+                </div>
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Entry Zone (Zone A)</span>
+                        <textarea name="zone_a" rows="3" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">{{ plan.zone_a }}</textarea>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Target A -> B</span>
+                        <textarea name="target_b" rows="3" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">{{ plan.target_b }}</textarea>
+                    </label>
+                </div>
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Plan B</span>
+                        <textarea name="plan_b_text" rows="3" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">{{ plan.plan_b_text or "" }}</textarea>
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Invalidation Point</span>
+                        <input name="invalidation_point" value="{{ plan.invalidation_point or '' }}" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">
+                    </label>
+                </div>
+                <label class="mt-4 block">
+                    <span class="mb-2 block text-sm font-medium text-gray-300">Weekly Conclusion</span>
+                    <textarea name="conclusion_text" rows="4" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">{{ plan.conclusion_text or "" }}</textarea>
+                </label>
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart 1 URL</span>
+                        <input name="chart_url_1" value="{{ plan.conclusion_images.get('chart_url_1', '') if plan.conclusion_images else '' }}" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="block">
+                        <span class="mb-2 block text-sm font-medium text-gray-300">Chart 2 URL</span>
+                        <input name="chart_url_2" value="{{ plan.conclusion_images.get('chart_url_2', '') if plan.conclusion_images else '' }}" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-gray-100 outline-none focus:border-indigo-500">
+                    </label>
+                </div>
+                <p id="edit-plan-message" class="my-4 hidden rounded-lg px-4 py-3 text-sm"></p>
+                <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold hover:bg-indigo-500">Save Plan</button>
+            </form>
+        </div>
         {% endif %}
     </main>
 
@@ -197,9 +263,6 @@
                 event.preventDefault();
                 const data = Object.fromEntries(new FormData(planForm));
                 data.risk_pct = Number(data.risk_pct);
-                data.conclusion_images = { chart_url_1: data.chart_url_1 || null, chart_url_2: data.chart_url_2 || null };
-                delete data.chart_url_1;
-                delete data.chart_url_2;
                 const message = document.getElementById("plan-form-message");
                 try {
                     const response = await fetch(planForm.action, {
@@ -216,6 +279,42 @@
             });
 
             const modal = document.getElementById("update-modal");
+            const editPlanModal = document.getElementById("edit-plan-modal");
+            if (editPlanModal) {
+                const closeEditPlanModal = () => {
+                    editPlanModal.classList.add("hidden");
+                    editPlanModal.classList.remove("flex");
+                };
+                document.getElementById("open-edit-plan-modal").addEventListener("click", () => {
+                    editPlanModal.classList.remove("hidden");
+                    editPlanModal.classList.add("flex");
+                });
+                document.getElementById("close-edit-plan-modal").addEventListener("click", closeEditPlanModal);
+                document.getElementById("edit-plan-form").addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    const form = event.currentTarget;
+                    const data = Object.fromEntries(new FormData(form));
+                    data.risk_pct = Number(data.risk_pct);
+                    data.conclusion_images = {
+                        chart_url_1: data.chart_url_1 || null,
+                        chart_url_2: data.chart_url_2 || null
+                    };
+                    delete data.chart_url_1;
+                    delete data.chart_url_2;
+                    const message = document.getElementById("edit-plan-message");
+                    try {
+                        const response = await fetch("/plans/{{ plan.id }}", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(data)
+                        });
+                        if (!response.ok) throw new Error("Could not save the plan.");
+                        window.location.reload();
+                    } catch (error) {
+                        showMessage(message, error.message, true);
+                    }
+                });
+            }
             if (!modal) return;
             const updateForm = document.getElementById("update-form");
             const closeModal = () => {

@@ -1,0 +1,46 @@
+<nav class="border-b border-gray-800 bg-gray-950/95 shadow-lg shadow-black/10 backdrop-blur" aria-label="Primary navigation">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <a href="/dashboard/page" class="flex items-center gap-3 text-white">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold shadow-lg shadow-indigo-600/20">TJ</span>
+            <span class="text-sm font-bold tracking-wide sm:text-base">Trading Journal</span>
+        </a>
+
+        <details class="relative sm:hidden">
+            <summary class="flex cursor-pointer list-none items-center rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-gray-300 transition hover:border-indigo-500 hover:text-white">
+                <span class="sr-only">Open navigation menu</span>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </summary>
+            <div class="absolute right-0 top-14 z-10 w-52 rounded-xl border border-gray-700 bg-gray-900 p-2 shadow-2xl">
+                <a href="/dashboard/page"
+                   class="block rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.url.path.startswith('/dashboard/') %}bg-indigo-600 text-white{% else %}text-gray-300 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Dashboard
+                </a>
+                <a href="/positions/page"
+                   class="mt-1 block rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.url.path.startswith('/positions/') %}bg-indigo-600 text-white{% else %}text-gray-300 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Positions
+                </a>
+                <a href="/plans/page"
+                   class="mt-1 block rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.url.path.startswith('/plans/') %}bg-indigo-600 text-white{% else %}text-gray-300 hover:bg-gray-800 hover:text-white{% endif %}">
+                    Weekly Plans
+                </a>
+            </div>
+        </details>
+
+        <div class="hidden items-center gap-1 sm:flex">
+            <a href="/dashboard/page"
+               class="rounded-lg px-4 py-2 text-sm font-medium transition {% if request.url.path.startswith('/dashboard/') %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/20{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                Dashboard
+            </a>
+            <a href="/positions/page"
+               class="rounded-lg px-4 py-2 text-sm font-medium transition {% if request.url.path.startswith('/positions/') %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/20{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                Positions
+            </a>
+            <a href="/plans/page"
+               class="rounded-lg px-4 py-2 text-sm font-medium transition {% if request.url.path.startswith('/plans/') %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/20{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+                Weekly Plans
+            </a>
+        </div>
+    </div>
+</nav>

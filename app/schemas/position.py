@@ -16,6 +16,17 @@ class AccountResponse(AccountCreate):
     current_balance: float
 
 
+class TradingPairCreate(BaseModel):
+    symbol: str
+
+
+class TradingPairResponse(TradingPairCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+
+
 class PositionCreate(BaseModel):
     plan_id: Optional[int] = None
     account_id: Optional[int] = None
@@ -27,6 +38,10 @@ class PositionCreate(BaseModel):
     notes: Optional[str] = None
     chart_url: Optional[str] = None
     pnl_amount: float = 0.0
+
+
+class PositionUpdate(PositionCreate):
+    pass
 
 
 class PositionResponse(PositionCreate):

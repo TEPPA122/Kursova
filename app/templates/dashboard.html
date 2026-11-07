@@ -8,6 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="min-h-screen bg-gray-900 text-gray-100">
+    {% include "components/navbar.html" %}
     <main class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <header class="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -15,10 +16,6 @@
                 <h1 class="text-3xl font-bold sm:text-4xl">Trading Dashboard</h1>
                 <p class="mt-2 text-gray-400">Track account growth, trade results, and pair performance.</p>
             </div>
-            <nav class="flex gap-3 text-sm font-semibold">
-                <a href="/positions/page" class="rounded-lg border border-gray-700 px-4 py-2 text-gray-300 hover:border-indigo-500 hover:text-white">Positions</a>
-                <a href="/plans/page" class="rounded-lg bg-indigo-600 px-4 py-2 hover:bg-indigo-500">Weekly Plans</a>
-            </nav>
         </header>
 
         <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

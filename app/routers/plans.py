@@ -13,6 +13,7 @@ from app.schemas.plan import (
     PlanUpdateResponse,
     WeeklyPlanCreate,
     WeeklyPlanResponse,
+    WeeklyPlanUpdate,
 )
 
 router = APIRouter(prefix="/plans", tags=["Plans"])
@@ -63,17 +64,26 @@ async def view_plan(
     return templates.TemplateResponse(
         request=request,
         name="plan.html",
-        context={"plan": plan},
+        context={"plan": plan, "plans": await _load_plans(db)},
     )
 
 
 @router.get("/page")
-async def plans_page(request: Request):
+async def plans_page(request: Request, db: AsyncSession = Depends(get_db)):
     return templates.TemplateResponse(
         request=request,
         name="plan.html",
-        context={"plan": None},
+        context={"plan": None, "plans": await _load_plans(db)},
     )
+
+
+async def _load_plans(db: AsyncSession) -> list[WeeklyPlan]:
+    result = await db.execute(
+        select(WeeklyPlan)
+        .options(selectinload(WeeklyPlan.updates))
+        .order_by(WeeklyPlan.start_date.desc())
+    )
+    return list(result.scalars().all())
 
 
 @router.get("/{plan_id}", response_model=WeeklyPlanResponse)
@@ -91,6 +101,30 @@ async def get_plan(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Weekly plan not found",
         )
+    return plan
+
+
+@router.patch("/{plan_id}", response_model=WeeklyPlanResponse)
+async def update_plan(
+    plan_id: int,
+    update: WeeklyPlanUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> WeeklyPlan:
+    plan = await db.get(WeeklyPlan, plan_id)
+    if plan is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weekly plan not found",
+        )
+
+    update_data = update.model_dump(exclude_unset=True)
+    if update_data.get("start_date") and update_data["start_date"].tzinfo is not None:
+        update_data["start_date"] = update_data["start_date"].replace(tzinfo=None)
+    for field, value in update_data.items():
+        setattr(plan, field, value)
+    await db.commit()
+    await db.refresh(plan)
+    await db.refresh(plan, ["updates"])
     return plan
 
 

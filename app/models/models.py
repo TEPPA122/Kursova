@@ -20,6 +20,18 @@ class Account(Base):
     )
 
 
+class TradingPair(Base):
+    __tablename__ = "trading_pairs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
+    )
+
+
 class WeeklyPlan(Base):
     __tablename__ = "weekly_plans"
 

@@ -28,6 +28,17 @@ class WeeklyPlanCreate(BaseModel):
     conclusion_images: Optional[dict] = None
 
 
+class WeeklyPlanUpdate(BaseModel):
+    start_date: Optional[datetime] = None
+    zone_a: Optional[str] = None
+    target_b: Optional[str] = None
+    risk_pct: Optional[float] = None
+    plan_b_text: Optional[str] = None
+    invalidation_point: Optional[str] = None
+    conclusion_text: Optional[str] = None
+    conclusion_images: Optional[dict] = None
+
+
 class WeeklyPlanResponse(WeeklyPlanCreate):
     model_config = ConfigDict(from_attributes=True)
 

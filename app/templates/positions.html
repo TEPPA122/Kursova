@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-gray-900 text-gray-100">
+    {% include "components/navbar.html" %}
     <main class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <header>
             <p class="mb-2 text-sm font-medium uppercase tracking-widest text-indigo-400">Trading Journal</p>
@@ -49,7 +50,16 @@
         </section>
 
         <section class="rounded-2xl bg-gray-800 p-6 shadow-xl">
-            <h2 class="mb-6 text-xl font-semibold">Log Position</h2>
+            <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <h2 class="text-xl font-semibold">Log Position</h2>
+                <form id="pair-form" class="flex w-full max-w-sm gap-2">
+                    <label class="sr-only" for="new-pair">New trading pair</label>
+                    <input id="new-pair" name="symbol" type="text" required placeholder="Add pair, e.g. EURUSD"
+                           class="min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm uppercase outline-none focus:border-indigo-500">
+                    <button type="submit" class="rounded-lg border border-indigo-500 px-3 py-2 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-600 hover:text-white">Add Pair</button>
+                </form>
+            </div>
+            <p id="pair-message" class="mb-4 hidden rounded-lg px-4 py-3 text-sm"></p>
             <form id="position-form" class="space-y-5">
                 <div class="grid gap-5 md:grid-cols-3">
                     <label class="block">
@@ -77,8 +87,10 @@
                 <div class="grid gap-5 md:grid-cols-4">
                     <label class="block">
                         <span class="mb-2 block text-sm font-medium text-gray-300">Pair</span>
-                        <input name="pair" type="text" required placeholder="EURUSD or US100"
-                               class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 uppercase outline-none focus:border-indigo-500">
+                        <select name="pair" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">
+                            <option value="">Select pair</option>
+                            {% for pair in pairs %}<option value="{{ pair.symbol }}">{{ pair.symbol }}</option>{% endfor %}
+                        </select>
                     </label>
                     <label class="block">
                         <span class="mb-2 block text-sm font-medium text-gray-300">Risk, %</span>
@@ -135,6 +147,7 @@
                             <th class="px-3 py-3">Status</th>
                             <th class="px-3 py-3">PnL ($)</th>
                             <th class="px-3 py-3">Trade Type</th>
+                            <th class="px-3 py-3">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="positions-table-body" class="divide-y divide-gray-700">
@@ -148,15 +161,43 @@
                             <td class="px-3 py-4"><span class="status-badge rounded-full px-2.5 py-1 text-xs font-semibold" data-status="{{ position.status }}">{{ position.status }}</span></td>
                             <td class="px-3 py-4 {% if position.pnl_amount >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">${{ "%.2f"|format(position.pnl_amount) }}</td>
                             <td class="px-3 py-4">{% if position.parent_trade_id %}<span class="rounded-full bg-amber-900/60 px-2.5 py-1 text-xs text-amber-200">Sub Trade</span>{% else %}<span class="rounded-full bg-indigo-900/60 px-2.5 py-1 text-xs text-indigo-200">Parent Trade</span>{% endif %}</td>
+                            <td class="px-3 py-4"><button type="button" data-edit-position="{{ position.id }}" class="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 transition hover:border-indigo-500 hover:text-white">Edit</button></td>
                         </tr>
                         {% else %}
-                        <tr id="empty-positions"><td colspan="8" class="px-3 py-8 text-center text-gray-400">No positions logged yet.</td></tr>
+                        <tr id="empty-positions"><td colspan="9" class="px-3 py-8 text-center text-gray-400">No positions logged yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </section>
     </main>
+
+    <div id="edit-position-modal" class="fixed inset-0 z-20 hidden items-center justify-center overflow-y-auto bg-black/70 px-4 py-8">
+        <form id="edit-position-form" class="w-full max-w-3xl rounded-2xl bg-gray-800 p-6 shadow-2xl">
+            <div class="mb-5 flex items-center justify-between">
+                <h2 class="text-xl font-semibold">Edit Position</h2>
+                <button id="close-edit-position" type="button" class="text-2xl text-gray-400 hover:text-white">&times;</button>
+            </div>
+            <div class="grid gap-4 md:grid-cols-3">
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Pair</span><select name="pair" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">{% for pair in pairs %}<option value="{{ pair.symbol }}">{{ pair.symbol }}</option>{% endfor %}</select></label>
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Account</span><select name="account_id" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500">{% for account in accounts %}<option value="{{ account.id }}">{{ account.name }}</option>{% endfor %}</select></label>
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Weekly Plan</span><select name="plan_id" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"><option value="">No weekly plan</option>{% for plan in plans %}<option value="{{ plan.id }}">Plan #{{ plan.id }}</option>{% endfor %}</select></label>
+            </div>
+            <div class="mt-4 grid gap-4 md:grid-cols-4">
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Parent Trade</span><select name="parent_trade_id" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"><option value="">Main trade</option>{% for trade in parent_trades %}<option value="{{ trade.id }}">Trade #{{ trade.id }}</option>{% endfor %}</select></label>
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Risk, %</span><input name="risk_pct" type="number" min="0" step="0.01" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"></label>
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Risk / Reward</span><input name="rr" type="number" step="0.01" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"></label>
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Status</span><select name="status" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"><option>PENDING</option><option>WIN</option><option>LOSS</option><option>BREAKEVEN</option></select></label>
+            </div>
+            <div class="mt-4 grid gap-4 md:grid-cols-2">
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">PnL ($)</span><input name="pnl_amount" type="number" step="0.01" required class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"></label>
+                <label class="block"><span class="mb-2 block text-sm font-medium text-gray-300">Chart URL</span><input name="chart_url" type="url" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"></label>
+            </div>
+            <label class="mt-4 block"><span class="mb-2 block text-sm font-medium text-gray-300">Notes</span><textarea name="notes" rows="3" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 outline-none focus:border-indigo-500"></textarea></label>
+            <p id="edit-position-message" class="my-4 hidden rounded-lg px-4 py-3 text-sm"></p>
+            <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold hover:bg-indigo-500">Save Position</button>
+        </form>
+    </div>
 
     <script>
         const setMessage = (element, text, error = false) => {
@@ -184,6 +225,26 @@
                 chartPreview.appendChild(image);
             };
             chartUrl.addEventListener("input", renderPreview);
+
+            document.getElementById("pair-form").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const message = document.getElementById("pair-message");
+                try {
+                    const response = await fetch("/pairs/", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ symbol: form.symbol.value })
+                    });
+                    if (!response.ok) {
+                        const error = await response.json().catch(() => ({}));
+                        throw new Error(error.detail || "Could not add the trading pair.");
+                    }
+                    window.location.reload();
+                } catch (error) {
+                    setMessage(message, error.message, true);
+                }
+            });
 
             document.querySelectorAll(".status-badge").forEach((badge) => {
                 badge.classList.add(...(statusClasses[badge.dataset.status] || statusClasses.PENDING).split(" "));
@@ -225,6 +286,54 @@
                         body: JSON.stringify(data)
                     });
                     if (!response.ok) throw new Error("Could not log the position.");
+                    window.location.reload();
+                } catch (error) {
+                    setMessage(message, error.message, true);
+                }
+            });
+
+            const editModal = document.getElementById("edit-position-modal");
+            const editForm = document.getElementById("edit-position-form");
+            const closeEditModal = () => {
+                editModal.classList.add("hidden");
+                editModal.classList.remove("flex");
+            };
+            document.getElementById("close-edit-position").addEventListener("click", closeEditModal);
+            document.querySelectorAll("[data-edit-position]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    const response = await fetch(`/positions/${button.dataset.editPosition}`);
+                    if (!response.ok) {
+                        setMessage(document.getElementById("edit-position-message"), "Could not load the position.", true);
+                        return;
+                    }
+                    const position = await response.json();
+                    Object.entries(position).forEach(([key, value]) => {
+                        const input = editForm.elements.namedItem(key);
+                        if (input) input.value = value ?? "";
+                    });
+                    editForm.dataset.positionId = button.dataset.editPosition;
+                    editModal.classList.remove("hidden");
+                    editModal.classList.add("flex");
+                });
+            });
+            editForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const data = Object.fromEntries(new FormData(editForm));
+                ["account_id", "plan_id", "parent_trade_id"].forEach((key) => {
+                    data[key] = data[key] ? Number(data[key]) : null;
+                });
+                ["risk_pct", "rr", "pnl_amount"].forEach((key) => data[key] = Number(data[key]));
+                const message = document.getElementById("edit-position-message");
+                try {
+                    const response = await fetch(`/positions/${editForm.dataset.positionId}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) {
+                        const error = await response.json().catch(() => ({}));
+                        throw new Error(error.detail || "Could not save the position.");
+                    }
                     window.location.reload();
                 } catch (error) {
                     setMessage(message, error.message, true);
